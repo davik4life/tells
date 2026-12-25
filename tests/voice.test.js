@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { failureVoice, verdictVoice } from "../public/voice.js";
+import { coverageLine, failureVoice, isInconclusive, verdictVoice } from "../public/voice.js";
 
 describe("verdict voice", () => {
   it("gives every server classification its own order and label", () => {
@@ -72,5 +72,35 @@ describe("verdict voice", () => {
     for (const voice of [...all, failureVoice("x")]) {
       expect(`${voice.title} ${voice.line} ${voice.figure.alt}`).not.toContain("\u2014");
     }
+  });
+});
+
+describe("evidence coverage (#120)", () => {
+  const verdict = (classification, level) => ({ classification, coverage: { level } });
+
+  it("does not clear a visitor on low coverage", () => {
+    const voice = verdictVoice("likely_human", [], { level: "low" });
+    expect(voice.label).toBe("Inconclusive");
+    expect(voice.title).not.toBe(verdictVoice("likely_human").title);
+    expect(voice.line).not.toContain("Nothing here reads as a bot");
+    expect(coverageLine(verdict("likely_human", "low"))).toMatch(/^Inconclusive\. Evidence coverage: Low\./);
+  });
+
+  it("keeps the usual voice at medium and high coverage, and for a flagged run at any level", () => {
+    for (const level of ["medium", "high"]) {
+      expect(verdictVoice("likely_human", [], { level })).toEqual(verdictVoice("likely_human"));
+    }
+    for (const classification of ["suspicious", "likely_bot"]) {
+      expect(isInconclusive(verdict(classification, "low"))).toBe(false);
+      expect(verdictVoice(classification, [], { level: "low" })).toEqual(verdictVoice(classification));
+    }
+  });
+
+  it("names the level, and says nothing for a report without a known one", () => {
+    expect(coverageLine(verdict("likely_human", "high"))).toBe("Evidence coverage: High");
+    expect(coverageLine(verdict("likely_bot", "low"))).toBe("Evidence coverage: Low");
+    expect(coverageLine(verdict("likely_human", "constructor"))).toBe("");
+    expect(coverageLine({ classification: "likely_human" })).toBe("");
+    expect(coverageLine(undefined)).toBe("");
   });
 });

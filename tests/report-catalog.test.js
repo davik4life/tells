@@ -48,6 +48,13 @@ describe("redactReport", () => {
     }
   });
 
+  it("keeps the evidence coverage level only, and only a known one", () => {
+    const withCoverage = (coverage) => redactReport({ ...sample, verdict: { ...sample.verdict, coverage } }, RUN).coverage;
+    expect(withCoverage({ level: "low", checked: ["webrtc"], unchecked: ["behavior"] })).toBe("low");
+    expect(withCoverage({ level: "anything else" })).toBeNull();
+    expect(withCoverage(undefined)).toBeNull();
+  });
+
   it("does not store extension probe names, ids, or urls", () => {
     const report = {
       ...sample,

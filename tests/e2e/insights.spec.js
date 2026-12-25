@@ -93,6 +93,20 @@ const CARDS = [
     as_of: "2026-12-03",
     quote: "Unexpected rates",
     data: { standouts: [{ cohort: "HeadlessChrome on Linux", runs: 15, flagged: 15, share: 100, expected: 6, excess: 9 }] }
+  },
+  {
+    id: "coverage",
+    title: "How much each verdict rests on",
+    headline: "50% of runs had low evidence coverage",
+    sample: 40,
+    window_days: 30,
+    as_of: "2026-12-03",
+    quote: "50% low coverage",
+    data: { coverage: [
+      { level: "high", runs: 5, likely_human: 5, share: 12.5 },
+      { level: "medium", runs: 15, likely_human: 15, share: 37.5 },
+      { level: "low", runs: 20, likely_human: 10, share: 50 }
+    ] }
   }
 ];
 
@@ -109,11 +123,13 @@ test("insights only show View as table on chart/tile cards, not single-stat or p
     await expect(page.locator(`#card-${id} [data-share]`)).toHaveCount(1);
   }
 
-  for (const id of ["reasons", "verdicts", "pairs", "datacenter", "browsers", "countries"]) {
+  for (const id of ["reasons", "verdicts", "pairs", "datacenter", "browsers", "countries", "coverage"]) {
     const toggle = page.locator(`#card-${id} [data-plain]`);
     await expect(toggle).toHaveCount(1);
     await expect(toggle).toHaveText("View as table");
   }
+
+  await expect(page.locator("#card-coverage tbody tr").last()).toContainText("20 (10 looked human)");
 
   const reasonsToggle = page.locator("#card-reasons [data-plain]");
   await reasonsToggle.click();

@@ -63,6 +63,7 @@
         <p class="label">Verdict</p>
         <h2 id="verdictWord" class="verdict-word">In progress</h2>
         <p class="verdict-score"><span id="verdictScore">–</span><span class="verdict-of"> / 100</span></p>
+        <p id="verdictCoverage" class="verdict-coverage" hidden></p>
         <p id="verdictLine" class="verdict-quote" hidden></p>
         <div class="verdict-gauge" role="img" aria-label="Bot to human scale, from 0 to 100. Under 45 reads as a bot, 45 to 74 is hard to tell, 75 and up looks human.">
           <div class="verdict-track">
@@ -368,7 +369,7 @@
             <h2 class="footer-title" id="privacyTitle">What this page sends</h2>
             <ul>
               <li>When this page opens, it runs checks in your browser and sends the readings to this site's server, which scores them and sends the result back.</li>
-              <li>Unless you turn it off below, this site keeps a redacted copy of each report for 90 days (and for up to 7 more days after deletion, as a restorable backup) so the checks can be reported on later: the score and verdict, which checks fired, your browser and operating system family, your country, and whether the address is a datacenter. It never keeps your IP address, headers, WebRTC addresses, fingerprint values, page address or referrer, and it keeps no logs. Only the Blowhorn team can read the copies.</li>
+              <li>Unless you turn it off below, this site keeps a redacted copy of each report for 90 days (and for up to 7 more days after deletion, as a restorable backup) so the checks can be reported on later: the score and verdict, how much evidence the verdict rests on (high, medium or low), which checks fired, your browser and operating system family, your country, and whether the address is a datacenter. It never keeps your IP address, headers, WebRTC addresses, fingerprint values, page address or referrer, and it keeps no logs. Only the Blowhorn team can read the copies.</li>
               <li class="collect-setting">
                 <label for="collectToggle"><input type="checkbox" id="collectToggle" checked> Keep a redacted copy of my reports</label>
                 <span id="collectNote" class="collect-note" role="status"></span>

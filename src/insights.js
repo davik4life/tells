@@ -1,5 +1,5 @@
 import { CARD_ART } from "./card-art.js";
-import { INFO_REASONS } from "./report-catalog.js";
+import { COVERAGE_LEVELS, INFO_REASONS } from "./report-catalog.js";
 // The insights report (blowhorn-ai/tells#107): cards computed from the daily aggregates in agg_counts.
 // Everything here reads aggregate counts only. No card holds anything from one visitor.
 
@@ -103,6 +103,22 @@ export function buildInsights(rows, windowDays, now = new Date()) {
   const human = classes.find((c) => c.class === "likely_human")?.share || 0;
   cards.push(card("verdicts", "How runs score", `${human}% of runs scored as likely human`, { classes, histogram }));
 
+  // Share of the runs that carry a coverage level, not of all runs: older rows have none.
+  const levels = COVERAGE_LEVELS.map((level) => ({ level, runs: 0, likely_human: 0 }));
+  for (const entry of dim("coverage")) {
+    const [level, cls] = entry.k.split("|");
+    const row = levels.find((r) => r.level === level);
+    if (!row) continue;
+    row.runs += entry.n;
+    if (cls === "likely_human") row.likely_human += entry.n;
+  }
+  const measured = levels.reduce((sum, r) => sum + r.runs, 0);
+  if (measured > 0) {
+    const coverage = levels.map((r) => ({ ...r, share: pct(r.runs, measured) }));
+    const low = coverage.find((r) => r.level === "low");
+    cards.push(card("coverage", "How much each verdict rests on", `${low.share}% of runs had low evidence coverage`, { coverage }, { sample: measured }));
+  }
+
   const pairs = top(dim("pair").filter((p) => p.k.split("|").every(tell)), 10).map((p) => {
     const [a, b] = p.k.split("|");
     return { a, b, runs: p.n, share: pct(p.n, total) };
@@ -187,6 +203,8 @@ export function buildInsights(rows, windowDays, now = new Date()) {
 }
 
 const MAX_LINES = 5;
+// The coverage card qualifies the verdicts card, so it shares its cast image.
+const SHARED_ART = { coverage: "verdicts" };
 
 export function shareCardSvg(card) {
   const esc = (text) => String(text).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -210,7 +228,7 @@ export function shareCardSvg(card) {
     lines.push(...kept);
   }
   const body = lines.map((text, i) => `<text x="72" y="${250 + i * 70}" font-size="52" font-weight="700" fill="#FFFFFF">${esc(text)}</text>`).join("");
-  const src = CARD_ART[card.id];
+  const src = CARD_ART[SHARED_ART[card.id] || card.id];
   const art = src ? `<image href="${src}" x="830" y="190" width="340" height="191" preserveAspectRatio="xMidYMid meet"/>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${esc(card.headline)}">
 <rect width="1200" height="630" fill="#1E2117"/>

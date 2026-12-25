@@ -12,6 +12,8 @@ export const RETENTION_DAYS = 90; // the longest retention; report-budget.js sho
 export const INFO_REASONS = new Set(
   catalog.checks.flatMap((check) => check.reasons || []).filter((reason) => reason.points === 0).map((reason) => reason.id)
 );
+// The evidence coverage levels a verdict carries (assessCoverage in report-verdict.js), most evidence first.
+export const COVERAGE_LEVELS = Object.freeze(["high", "medium", "low"]);
 export const COLLECT_HEADER = "x-tells-collect";
 export const RUN_HEADER = "x-tells-run";
 
@@ -92,6 +94,7 @@ export function redactReport(report, runId, now = new Date()) {
     score: Number.isFinite(verdict.score) ? verdict.score : null,
     classification: short(verdict.classification, 32),
     risk: short(verdict.risk, 16),
+    coverage: COVERAGE_LEVELS.includes(verdict.coverage?.level) ? verdict.coverage.level : null,
     reasons: JSON.stringify(reasons),
     detections: JSON.stringify(detections),
     ua_family: uaFamily(server.userAgent),
@@ -105,7 +108,7 @@ export function redactReport(report, runId, now = new Date()) {
 const COLUMNS = [
   "run_id", "received_at", "received_day", "expires_at", "schema_version", "catalog_version", "score",
   "classification", "risk", "reasons", "detections", "ua_family", "os_family", "country", "asn_class",
-  "interaction_completed"
+  "interaction_completed", "coverage"
 ];
 
 function dayOf(now) {

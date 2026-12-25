@@ -3,7 +3,7 @@ import { escapeHtml } from "/utils.js";
 const $ = (selector) => document.querySelector(selector);
 const NOTE = "This is a sample of visitors, not the whole web.";
 const CARD_VARIANTS = ["card-dispatch", "card-stamp", "card-plain", "card-field", "card-paper"];
-const TABLE_TOGGLE_CARDS = new Set(["reasons", "verdicts", "pairs", "datacenter", "browsers", "countries"]);
+const TABLE_TOGGLE_CARDS = new Set(["reasons", "verdicts", "pairs", "datacenter", "browsers", "countries", "coverage"]);
 const params = new URLSearchParams(location.search);
 let windowDays = [7, 30, 90].includes(Number(params.get("window"))) ? Number(params.get("window")) : 30;
 let focusReason = null;
@@ -32,6 +32,10 @@ const renderers = {
     const hist = card.data.histogram.map((b) => `<li style="--h:${Math.round((100 * b.runs) / max)}%" title="${b.bucket * 10} to ${b.bucket * 10 + 9}: ${fmt(b.runs)} runs"><span class="col"></span><span class="tick">${b.bucket * 10}</span></li>`).join("");
     return `<ol class="hist" aria-label="Score histogram, 0 to 100 in steps of 10">${hist}</ol>` +
       barTable(card.data.classes.map((c) => barRow(c.class, c.share, c.runs)), ["Verdict", "Of runs", "Runs"]);
+  },
+  coverage(card) {
+    return barTable(card.data.coverage.map((r) => barRow(r.level, r.share, r.runs, ` (${fmt(r.likely_human)} looked human)`)), ["Coverage", "Of runs", "Runs"]) +
+      `<p class="hint">Coverage is how many of the evidence checks could run. A run that looked human on low coverage is inconclusive, not confirmed.</p>`;
   },
   pairs(card) {
     const rows = card.data.pairs.filter((p) => !focusReason || p.a === focusReason || p.b === focusReason);

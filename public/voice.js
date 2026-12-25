@@ -32,7 +32,34 @@ const VERDICTS = {
   }
 };
 
-export function verdictVoice(classification, reasons = []) {
+const COVERAGE_WORDS = { high: "High", medium: "Medium", low: "Low" };
+
+// A likely_human class on low coverage: nothing was found, but too little could be checked to say so with confidence.
+export function isInconclusive(verdict) {
+  return verdict?.classification === "likely_human" && verdict.coverage?.level === "low";
+}
+
+// The coverage line under the score. The one-line verdict beside it already names the checks that did not run.
+// Empty for a report without a known level, such as one saved before coverage existed.
+export function coverageLine(verdict) {
+  const level = verdict?.coverage?.level;
+  if (!Object.hasOwn(COVERAGE_WORDS, level ?? "")) return "";
+  const word = COVERAGE_WORDS[level];
+  return isInconclusive(verdict)
+    ? "Inconclusive. Evidence coverage: Low. Too few checks could run to confirm a person."
+    : `Evidence coverage: ${word}`;
+}
+
+export function verdictVoice(classification, reasons = [], coverage = null) {
+  if (isInconclusive({ classification, coverage })) {
+    return {
+      ...VERDICTS.likely_human,
+      label: "Inconclusive",
+      title: "Not so fast, recruit.",
+      line: "Too few checks could run to clear you. See the checks that did not run, then run it again.",
+      figure: FIGURES.inspector
+    };
+  }
   const voice = VERDICTS[classification] || VERDICTS.pending;
   // "Nothing here reads as a bot" is only true when the report carries no reasons.
   // When reasons exist, the card names the top signal instead of denying it.

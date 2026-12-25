@@ -5,6 +5,7 @@ import { placeInCrowd } from "../public/crowd.js";
 import worker from "../src/worker.js";
 import { persistReport } from "../src/report-catalog.js";
 import { compactReports } from "../src/report-store.js";
+import { scoreReport } from "../src/report-verdict.js";
 import { createWorkerEnv } from "./worker-env.js";
 import { createD1, createR2 } from "./d1-sqlite.js";
 
@@ -72,6 +73,27 @@ describe("buildInsights", () => {
     expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
   });
 
+  it("counts evidence coverage over the runs that carry a level, not over all runs", () => {
+    const measured = buildInsights([
+      ...rows,
+      row("coverage", "low|likely_human", 10), row("coverage", "low|suspicious", 10),
+      row("coverage", "medium|likely_human", 15), row("coverage", "high|likely_human", 5)
+    ], 30, NOW);
+    const card = measured.cards.find((c) => c.id === "coverage");
+    expect(card.sample).toBe(40);
+    expect(card.quote).toContain("n = 40");
+    expect(card.headline).toBe("50% of runs had low evidence coverage");
+    expect(card.data.coverage).toEqual([
+      { level: "high", runs: 5, likely_human: 5, share: 12.5 },
+      { level: "medium", runs: 15, likely_human: 15, share: 37.5 },
+      { level: "low", runs: 20, likely_human: 10, share: 50 }
+    ]);
+  });
+
+  it("leaves the coverage card out when no run carries a level", () => {
+    expect(out.cards.some((c) => c.id === "coverage")).toBe(false);
+  });
+
   it("returns an empty state without data", () => {
     expect(buildInsights([], 30, NOW)).toMatchObject({ empty: true, cards: [], sample: 0 });
   });
@@ -127,6 +149,25 @@ describe("insights routes", () => {
     expect(await refreshInsights(env, new Date())).toMatchObject({ skipped: "fresh" });
   });
 
+  it("carries a low coverage verdict from the scorer to the insights card, and skips rows without a level", async () => {
+    const d1 = createD1();
+    const env = createWorkerEnv({ REPORTS: d1, RAW: createR2() });
+    const T0 = new Date();
+    T0.setUTCMinutes(0, 0, 0);
+    T0.setUTCHours(T0.getUTCHours() - 2);
+    const bare = { schema_version: 1, server: { userAgent: "x", cf: { country: "gb" } }, client: {}, detections: [] };
+    const verdict = scoreReport(bare);
+    expect(verdict.coverage.level).toBe("low");
+    await persistReport(env, { ...bare, verdict }, "3f1c2a84-5b6d-4e7f-8a9b-000000000001", T0);
+    await persistReport(env, { ...bare, verdict: { ...verdict, coverage: undefined } }, "3f1c2a84-5b6d-4e7f-8a9b-000000000002", T0);
+    await compactReports(env, new Date());
+    await refreshInsights(env, new Date());
+    const response = await worker.fetch(new Request("https://t.example/api/insights?window=7", { headers: { "cf-connecting-ip": "203.0.113.5" } }), env, {});
+    const payload = await response.json();
+    expect(payload.sample).toBe(2);
+    expect(payload.cards.find((c) => c.id === "coverage")).toMatchObject({ sample: 1, headline: "100% of runs had low evidence coverage" });
+  });
+
   it("answers empty before the first build, without a scan", async () => {
     const d1 = createD1();
     const env = createWorkerEnv({ REPORTS: d1, RAW: createR2() });
@@ -136,7 +177,7 @@ describe("insights routes", () => {
   });
 
   it("puts exactly one cast image on each share card", () => {
-    for (const id of ["reasons", "verdicts", "pairs", "datacenter", "falsealarm", "browsers", "checks", "countries", "standouts"]) {
+    for (const id of ["reasons", "verdicts", "pairs", "datacenter", "falsealarm", "browsers", "checks", "countries", "standouts", "coverage"]) {
       const svg = shareCardSvg({ id, title: "T", headline: "A headline", sample: 1, window_days: 7, as_of: "2026-11-27" });
       expect((svg.match(/<image /g) || []).length).toBe(1);
     }

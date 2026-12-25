@@ -12,7 +12,7 @@ import { buildCheckRows, buildVerdictExplanation, buildVerdictGroupLines, CHECK_
 import { computeBehavior, interactionCompleted } from "./runtime.js";
 import { bool, escapeHtml, formatValue } from "./utils.js";
 import { renderSurfacePanels } from "./surface-ui.js";
-import { verdictVoice, verdictWord } from "./voice.js";
+import { coverageLine, isInconclusive, verdictVoice, verdictWord } from "./voice.js";
 
 // One variant per group. The three groups stack, so each differs from the one above and below it.
 const CHECK_GROUP_VARIANT = { automation: "card-field", behavior: "card-stamp", fingerprint: "card-plain" };
@@ -24,7 +24,7 @@ let checkFiltersBound = false;
 
 export function renderReport(state, report, options = {}) {
   const verdict = report.verdict || {};
-  renderVoice(verdictVoice(verdict.classification, verdict.reasons || []));
+  renderVoice(verdictVoice(verdict.classification, verdict.reasons || [], verdict.coverage));
 
   renderVerdictCard(report);
   renderReasons(verdict.reasons || [], report);
@@ -337,12 +337,18 @@ export function renderVerdictCard(report = null, emptyState = "pending") {
   const verdict = report?.verdict || {};
   const score = report && Number.isFinite(verdict.score) ? verdict.score : null;
   $("#verdictWord").textContent = verdictWord(report ? verdict.classification : emptyState);
-  $("#verdictWord").dataset.risk = report && verdict.risk ? verdict.risk : emptyState;
+  // An inconclusive run keeps its class but never shows it in the colour of a clean pass.
+  const inconclusive = Boolean(report) && isInconclusive(verdict);
+  $("#verdictWord").dataset.risk = inconclusive ? "medium" : report && verdict.risk ? verdict.risk : emptyState;
   $("#verdictScore").textContent = score == null ? "–" : String(score);
   // The server's one-line verdict. An older report, or a run with no verdict, has none and the line stays hidden.
   const line = $("#verdictLine");
   line.textContent = report && typeof verdict.one_line === "string" ? verdict.one_line : "";
   line.hidden = !line.textContent;
+  const coverage = $("#verdictCoverage");
+  coverage.textContent = report ? coverageLine(verdict) : "";
+  coverage.hidden = !coverage.textContent;
+  coverage.classList.toggle("is-inconclusive", inconclusive);
   const marker = $("#verdictMarker");
   marker.hidden = score == null;
   marker.style.left = `${score ?? 0}%`;

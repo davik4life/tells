@@ -26,6 +26,10 @@ describe("what the deploy does with the listing", () => {
     expect(decide(onlyShared)).toMatchObject({ action: "apply", pending: ["0003_shared_reports.sql"] });
   });
 
+  it("applies the coverage column when it alone is pending, as on a database that holds the first three", () => {
+    expect(decide(table(["0004_report_coverage.sql"]))).toMatchObject({ action: "apply", pending: ["0004_report_coverage.sql"] });
+  });
+
   it("does nothing on a later run, when none is pending", () => {
     expect(decide(none).action).toBe("none");
   });

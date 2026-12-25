@@ -51,6 +51,8 @@ export function aggregateRow(row, bump) {
   bump(day, "browser", `${row.ua_family || "Other"}|${row.os_family || "Other"}|${cls}`);
   bump(day, "country", row.country || "unknown");
   bump(day, "asn", `${row.asn_class || "unknown"}|${cls}`);
+  // Rows collected before the coverage column existed hold no level and are not counted as any.
+  if (row.coverage) bump(day, "coverage", `${row.coverage}|${cls}`);
   bump(day, "interaction", `${cls}|${row.interaction_completed ? 1 : 0}`);
 }
 
@@ -69,7 +71,8 @@ function rawLine(row) {
     os_family: row.os_family,
     country: row.country,
     asn_class: row.asn_class,
-    interaction_completed: row.interaction_completed
+    interaction_completed: row.interaction_completed,
+    coverage: row.coverage
   });
 }
 

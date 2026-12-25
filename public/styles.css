@@ -596,6 +596,16 @@ h3 {
   line-height: 1.4;
 }
 
+.verdict-coverage {
+  margin: -4px 0 14px;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.verdict-coverage.is-inconclusive { color: var(--warn-ink); }
+
 .verdict-of {
   color: var(--ink-muted);
   font-size: 1rem;
